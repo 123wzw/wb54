@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resume PDF Renderer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      background: white;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      font-feature-settings: "kern", "liga", "calt";
+    }
+
+    @page {
+      size: A4;
+      margin: 0;
+    }
+
+    .resume-page {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 20mm;
+      background: white;
+      overflow: hidden;
+    }
+
+    @media print {
+      .resume-page {
+        margin: 0;
+        padding: 15mm;
+        box-shadow: none;
+        page-break-after: always;
+      }
+    }
+
+    section,
+    .experience-item,
+    .project-item,
+    .education-item,
+    .skill-item,
+    .language-item,
+    .certification-item,
+    header,
+    div[class*="-item"] {
+      page-break-inside: avoid;
+      break-inside: avoid;
+      -webkit-region-break-inside: avoid;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    ul, ol {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    li {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    p {
+      orphans: 3;
+      widows: 3;
+    }
+
+    .page-break {
+      page-break-before: always;
+      break-before: always;
+    }
+
+    .format-desc {
+      white-space: pre-wrap;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'WenQuanYi Micro Hei', sans-serif;
+    }
+
+    .font-classic {
+      font-family: 'Noto Serif SC', 'Georgia', 'SimSun', 'STSong', serif !important;
+    }
+
+    .font-minimal {
+      font-family: 'Noto Sans SC', 'Helvetica Neue', Arial, 'PingFang SC', sans-serif !important;
+    }
+
+    .font-modern {
+      font-family: 'Noto Sans SC', 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="resume-container"></div>
+
+  <script>
+    window.isResumeReady = false;
+
+    function getFontClass(fontFamily) {
+      if (fontFamily.includes('Georgia') || fontFamily.includes('serif')) return 'font-classic';
+      if (fontFamily.includes('Helvetica')) return 'font-minimal';
+      return 'font-modern';
+    }
+
+    function formatDescription(text) {
+      if (!text) return [];
+      return text.split('\n').filter(line => line.trim());
+    }
+
+    function renderSingleColumn(data) {
+      const { resumeData, colors, fontFamily, qrCodeDataUrl } = data;
+      const { personalInfo, education, experience, skills, projects, languages, certifications } = resumeData;
+      const fontClass = getFontClass(fontFamily);
+
+      return `
+        <div class="resume-page ${fontClass}">
+          <header style="margin-bottom: 32px; padding-bottom: 24px; border-bottom: 2px solid ${colors.primary}">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between">
+              <div style="flex: 1; text-align: center">
+                <h1 style="font-size: 32px; font-weight: 700; margin-bottom: 8px; color: ${colors.text}; letter-spacing: 1px">
+                  ${personalInfo.name || '您的姓名'}
+                </h1>
+                <div style="font-size: 20px; margin-bottom: 16px; color: ${colors.primary}; font-weight: 500">
+                  ${personalInfo.title || '目标职位'}
+                </div>
+                <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; font-size: 14px; color: ${colors.textSecondary}">
+                  ${personalInfo.email ? `<span style="white-space: nowrap">📧 ${personalInfo.email}</span>` : ''}
+                  ${personalInfo.phone ? `<span style="white-space: nowrap">📱 ${personalInfo.phone}</span>` : ''}
+                  ${personalInfo.location ? `<span style="white-space: nowrap">📍 ${personalInfo.location}</span>` : ''}
+                </div>
+                <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; font-size: 14px; margin-top: 8px; color: ${colors.primary}">
+                  ${personalInfo.website ? `<a href="${personalInfo.website}" style="color: ${colors.primary}; text-decoration: none; white-space: nowrap">🌐 个人网站</a>` : ''}
+                  ${personalInfo.github ? `<a href="${personalInfo.github}" style="color: ${colors.primary}; text-decoration: none; white-space: nowrap">💻 GitHub</a>` : ''}
+                  ${personalInfo.linkedin ? `<a href="${personalInfo.linkedin}" style="color: ${colors.primary}; text-decoration: none; white-space: nowrap">💼 LinkedIn</a>` : ''}
+                </div>
+              </div>
+              ${qrCodeDataUrl ? `
+                <div style="margin-left: 24px; flex-shrink: 0; text-align: center">
+                  <img src="${qrCodeDataUrl}" style="width: 80px; height: 80px; display: block" />
+                  <p style="font-size: 11px; margin-top: 6px; color: ${colors.textSecondary}">扫码访问</p>
+                </div>
+              ` : ''}
+            </div>
+          </header>
+
+          ${personalInfo.summary ? `
+            <section style="margin-bottom: 24px">
+              <h2 style="font-size: 18px; font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid ${colors.primary}30; color: ${colors.primary}">
+                个人简介
+              </h2>
+              <p style="font-size: 14px; line-height: 1.8; color: ${colors.text}">
+                ${personalInfo.summary}
+              </p>
+            </section>
+          ` : ''}
+
+          ${experience.length > 0 ? `
+            <section style="margin-bottom: 24px">
+              <h2 style="font-size: 18px; font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid ${colors.primary}30; color: ${colors.primary}">
+                工作经历
+              </h2>
+              <div style="display: flex; flex-direction: column; gap: 20px">
+                ${experience.map(exp => `
+                  <div class="experience-item">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px">
+                      <div>
+                        <h3 style="font-weight: 600; font-size: 16px; color: ${colors.text}">${exp.position}</h3>
+                        <div style="font-size: 14px; font-weight: 500; color: ${colors.primary}; margin-top: 2px">${exp.company}</div>
+                      </div>
+                      <div style="font-size: 13px; text-align: right; color: ${colors.textSecondary}; white-space: nowrap">
+                        ${exp.startDate} - ${exp.endDate}
+                      </div>
+                    </div>
+                    ${exp.description ? `
+                      <ul style="margin-top: 10px; padding-left: 0; list-style: none">
+                        ${formatDescription(exp.description).map(line => `
+                          <li style="font-size: 14px; padding-left: 18px; position: relative; color: ${colors.text}; margin-bottom: 6px; line-height: 1.7">
+                            <span style="position: absolute; left: 4px; color: ${colors.primary}; font-weight: bold">•</span>
+                            ${line}
+                          </li>
+                        `).join('')}
+                      </ul>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          ` : ''}
+
+          ${projects.length > 0 ? `
+            <section style="margin-bottom: 24px">
+              <h2 style="font-size: 18px; font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid ${colors.primary}30; color: ${colors.primary}">
+                项目经历
+              </h2>
+              <div style="display: flex; flex-direction: column; gap: 20px">
+                ${projects.map(proj => `
+                  <div class="project-item">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px">
+                      <div>
+                        <h3 style="font-weight: 600; font-size: 16px; color: ${colors.text}">${proj.name}</h3>
+                        <div style="font-size: 14px; color: ${colors.primary}; margin-top: 2px">${proj.role}</div>
+                      </div>
+                      <div style="font-size: 13px; text-align: right; color: ${colors.textSecondary}; white-space: nowrap">
+                        ${proj.startDate} - ${proj.endDate}
+                      </div>
+                    </div>
+                    ${proj.description ? `
+                      <ul style="margin-top: 10px; padding-left: 0; list-style: none">
+                        ${formatDescription(proj.description).map(line => `
+                          <li style="font-size: 14px; padding-left: 18px; position: relative; color: ${colors.text}; margin-bottom: 6px; line-height: 1.7">
+                            <span style="position: absolute; left: 4px; color: ${colors.primary}; font-weight: bold">•</span>
+                            ${line}
+                          </li>
+                        `).join('')}
+                      </ul>
+                    ` : ''}
+                    ${proj.technologies ? `
+                      <div style="margin-top: 10px; font-size: 12px; color: ${colors.textSecondary}; line-height: 1.6">
+                        <span style="font-weight: 600">技术栈：</span>${proj.technologies}
+                      </div>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          ` : ''}
+
+          ${education.length > 0 ? `
+            <section style="margin-bottom: 24px">
+              <h2 style="font-size: 18px; font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid ${colors.primary}30; color: ${colors.primary}">
+                教育经历
+              </h2>
+              <div style="display: flex; flex-direction: column; gap: 16px">
+                ${education.map(edu => `
+                  <div class="education-item" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px">
+                    <div>
+                      <h3 style="font-weight: 600; font-size: 16px; color: ${colors.text}">${edu.school}</h3>
+                      <div style="font-size: 14px; color: ${colors.textSecondary}; margin-top: 2px">
+                        ${edu.degree} · ${edu.major}
+                      </div>
+                      ${edu.description ? `<div style="font-size: 13px; margin-top: 6px; color: ${colors.textSecondary}; line-height: 1.6">${edu.description}</div>` : ''}
+                    </div>
+                    <div style="font-size: 13px; text-align: right; color: ${colors.textSecondary}; white-space: nowrap">
+                      ${edu.startDate} - ${edu.endDate}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          ` : ''}
+
+          ${skills.length > 0 ? `
+            <section style="margin-bottom: 24px">
+              <h2 style="font-size: 18px; font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid ${colors.primary}30; color: ${colors.primary}">
+                专业技能
+              </h2>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px">
+                ${skills.map(skill => `
+                  <div class="skill-item">
+                    <div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px">
+                      <span style="color: ${colors.text}; font-weight: 500">${skill.name}</span>
+                      <span style="color: ${colors.textSecondary}; font-size: 12px">${skill.level}%</span>
+                    </div>
+                    <div style="width: 100%; height: 8px; border-radius: 9999px; background: ${colors.primary}20">
+                      <div style="width: ${skill.level}%; height: 100%; border-radius: 9999px; background: ${colors.primary}"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          ` : ''}
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px">
+            ${languages.length > 0 ? `
+              <section>
+                <h2 style="font-size: 18px; font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid ${colors.primary}30; color: ${colors.primary}">
+                  语言能力
+                </h2>
+                <div style="display: flex; flex-direction: column; gap: 10px">
+                  ${languages.map(lang => `
+                    <div class="language-item" style="display: flex; justify-content: space-between; font-size: 14px; align-items: center">
+                      <span style="color: ${colors.text}; font-weight: 500">${lang.name}</span>
+                      <span style="color: ${colors.textSecondary}; font-size: 13px">${lang.level}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            ` : ''}
+
+            ${certifications.length > 0 ? `
+              <section>
+                <h2 style="font-size: 18px; font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid ${colors.primary}30; color: ${colors.primary}">
+                  证书认证
+                </h2>
+                <div style="display: flex; flex-direction: column; gap: 10px">
+                  ${certifications.map(cert => `
+                    <div class="certification-item" style="display: flex; justify-content: space-between; font-size: 14px; align-items: center">
+                      <span style="color: ${colors.text}; font-weight: 500">${cert.name}</span>
+                      <span style="color: ${colors.textSecondary}; font-size: 13px; white-space: nowrap">${cert.date}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTwoColumn(data) {
+      const { resumeData, colors, fontFamily, qrCodeDataUrl } = data;
+      const { personalInfo, education, experience, skills, projects, languages, certifications } = resumeData;
+      const fontClass = getFontClass(fontFamily);
+
+      return `
+        <div class="resume-page ${fontClass}" style="display: flex; gap: 24px">
+          <div style="width: 40%; padding-right: 24px; border-right: 2px solid ${colors.primary}30">
+            <header style="margin-bottom: 24px">
+              <h1 style="font-size: 26px; font-weight: 700; margin-bottom: 4px; color: ${colors.text}; letter-spacing: 0.5px">
+                ${personalInfo.name || '您的姓名'}
+              </h1>
+              <div style="font-size: 17px; margin-bottom: 12px; color: ${colors.primary}; font-weight: 500">
+                ${personalInfo.title || '目标职位'}
+              </div>
+            </header>
+
+            <section style="margin-bottom: 20px">
+              <h2 style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                联系方式
+              </h2>
+              <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.5">
+                ${personalInfo.email ? `<div style="display: flex; align-items: flex-start; gap: 6px; word-break: break-all"><span style="color: ${colors.primary}; flex-shrink: 0">📧</span><span style="color: ${colors.text}">${personalInfo.email}</span></div>` : ''}
+                ${personalInfo.phone ? `<div style="display: flex; align-items: flex-start; gap: 6px"><span style="color: ${colors.primary}; flex-shrink: 0">📱</span><span style="color: ${colors.text}">${personalInfo.phone}</span></div>` : ''}
+                ${personalInfo.location ? `<div style="display: flex; align-items: flex-start; gap: 6px"><span style="color: ${colors.primary}; flex-shrink: 0">📍</span><span style="color: ${colors.text}">${personalInfo.location}</span></div>` : ''}
+                ${personalInfo.website ? `<div style="display: flex; align-items: flex-start; gap: 6px; word-break: break-all"><span style="color: ${colors.primary}; flex-shrink: 0">🌐</span><a href="${personalInfo.website}" style="color: ${colors.primary}; text-decoration: none; font-size: 12px">${personalInfo.website}</a></div>` : ''}
+                ${personalInfo.github ? `<div style="display: flex; align-items: flex-start; gap: 6px"><span style="color: ${colors.primary}; flex-shrink: 0">💻</span><a href="${personalInfo.github}" style="color: ${colors.primary}; text-decoration: none">GitHub</a></div>` : ''}
+                ${personalInfo.linkedin ? `<div style="display: flex; align-items: flex-start; gap: 6px"><span style="color: ${colors.primary}; flex-shrink: 0">💼</span><a href="${personalInfo.linkedin}" style="color: ${colors.primary}; text-decoration: none">LinkedIn</a></div>` : ''}
+              </div>
+            </section>
+
+            ${personalInfo.summary ? `
+              <section style="margin-bottom: 20px">
+                <h2 style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                  个人简介
+                </h2>
+                <p style="font-size: 13px; line-height: 1.8; color: ${colors.text}">
+                  ${personalInfo.summary}
+                </p>
+              </section>
+            ` : ''}
+
+            ${skills.length > 0 ? `
+              <section style="margin-bottom: 20px">
+                <h2 style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                  专业技能
+                </h2>
+                <div style="display: flex; flex-direction: column; gap: 10px">
+                  ${skills.map(skill => `
+                    <div class="skill-item">
+                      <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px">
+                        <span style="color: ${colors.text}; font-weight: 500">${skill.name}</span>
+                        <span style="color: ${colors.textSecondary}">${skill.level}%</span>
+                      </div>
+                      <div style="width: 100%; height: 6px; border-radius: 9999px; background: ${colors.primary}20">
+                        <div style="width: ${skill.level}%; height: 100%; border-radius: 9999px; background: ${colors.primary}"></div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            ` : ''}
+
+            ${education.length > 0 ? `
+              <section style="margin-bottom: 20px">
+                <h2 style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                  教育经历
+                </h2>
+                <div style="display: flex; flex-direction: column; gap: 14px">
+                  ${education.map(edu => `
+                    <div class="education-item">
+                      <h3 style="font-weight: 600; font-size: 14px; color: ${colors.text}">${edu.school}</h3>
+                      <div style="font-size: 12px; color: ${colors.textSecondary}; margin-top: 2px">
+                        ${edu.degree} · ${edu.major}
+                      </div>
+                      <div style="font-size: 12px; margin-top: 3px; color: ${colors.primary}">
+                        ${edu.startDate} - ${edu.endDate}
+                      </div>
+                      ${edu.description ? `<div style="font-size: 12px; margin-top: 5px; color: ${colors.textSecondary}; line-height: 1.6">${edu.description}</div>` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            ` : ''}
+
+            ${languages.length > 0 ? `
+              <section style="margin-bottom: 20px">
+                <h2 style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                  语言能力
+                </h2>
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  ${languages.map(lang => `
+                    <div class="language-item" style="display: flex; justify-content: space-between; font-size: 13px; align-items: center">
+                      <span style="color: ${colors.text}; font-weight: 500">${lang.name}</span>
+                      <span style="color: ${colors.textSecondary}; font-size: 12px">${lang.level}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            ` : ''}
+
+            ${certifications.length > 0 ? `
+              <section style="margin-bottom: 20px">
+                <h2 style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                  证书认证
+                </h2>
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                  ${certifications.map(cert => `
+                    <div class="certification-item" style="font-size: 13px">
+                      <div style="color: ${colors.text}; font-weight: 500">${cert.name}</div>
+                      <div style="font-size: 11px; color: ${colors.textSecondary}; margin-top: 2px">${cert.date}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            ` : ''}
+
+            ${qrCodeDataUrl ? `
+              <section style="text-align: center">
+                <img src="${qrCodeDataUrl}" style="width: 72px; height: 72px; display: inline-block" />
+                <p style="font-size: 11px; margin-top: 6px; color: ${colors.textSecondary}">扫码访问主页</p>
+              </section>
+            ` : ''}
+          </div>
+
+          <div style="width: 60%">
+            ${experience.length > 0 ? `
+              <section style="margin-bottom: 24px">
+                <h2 style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 16px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                  工作经历
+                </h2>
+                <div style="display: flex; flex-direction: column; gap: 22px">
+                  ${experience.map(exp => `
+                    <div class="experience-item">
+                      <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 6px; margin-bottom: 4px">
+                        <h3 style="font-weight: 600; font-size: 15px; color: ${colors.text}">${exp.position}</h3>
+                        <span style="font-size: 12px; color: ${colors.textSecondary}; white-space: nowrap">
+                          ${exp.startDate} - ${exp.endDate}
+                        </span>
+                      </div>
+                      <div style="font-size: 14px; font-weight: 500; margin-bottom: 10px; color: ${colors.primary}">${exp.company}</div>
+                      ${exp.description ? `
+                        <ul style="padding-left: 0; list-style: none">
+                          ${formatDescription(exp.description).map(line => `
+                            <li style="font-size: 13px; padding-left: 16px; position: relative; color: ${colors.text}; margin-bottom: 6px; line-height: 1.75">
+                              <span style="position: absolute; left: 2px; color: ${colors.primary}; font-weight: bold">▸</span>
+                              ${line}
+                            </li>
+                          `).join('')}
+                        </ul>
+                      ` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            ` : ''}
+
+            ${projects.length > 0 ? `
+              <section>
+                <h2 style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 16px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                  项目经历
+                </h2>
+                <div style="display: flex; flex-direction: column; gap: 22px">
+                  ${projects.map(proj => `
+                    <div class="project-item">
+                      <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 6px; margin-bottom: 4px">
+                        <h3 style="font-weight: 600; font-size: 15px; color: ${colors.text}">${proj.name}</h3>
+                        <span style="font-size: 12px; color: ${colors.textSecondary}; white-space: nowrap">
+                          ${proj.startDate} - ${proj.endDate}
+                        </span>
+                      </div>
+                      <div style="font-size: 14px; font-weight: 500; margin-bottom: 10px; color: ${colors.primary}">${proj.role}</div>
+                      ${proj.description ? `
+                        <ul style="padding-left: 0; list-style: none">
+                          ${formatDescription(proj.description).map(line => `
+                            <li style="font-size: 13px; padding-left: 16px; position: relative; color: ${colors.text}; margin-bottom: 6px; line-height: 1.75">
+                              <span style="position: absolute; left: 2px; color: ${colors.primary}; font-weight: bold">▸</span>
+                              ${line}
+                            </li>
+                          `).join('')}
+                        </ul>
+                      ` : ''}
+                      ${proj.technologies ? `
+                        <div style="margin-top: 10px; font-size: 12px; color: ${colors.textSecondary}; line-height: 1.6">
+                          <span style="font-weight: 600">技术栈：</span>${proj.technologies}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderThreeColumn(data) {
+      const { resumeData, colors, fontFamily, qrCodeDataUrl } = data;
+      const { personalInfo, education, experience, skills, projects, languages, certifications } = resumeData;
+      const fontClass = getFontClass(fontFamily);
+
+      return `
+        <div class="resume-page ${fontClass}">
+          <header style="margin-bottom: 24px; padding-bottom: 16px; border-bottom: 4px solid ${colors.primary}">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px">
+              <div>
+                <h1 style="font-size: 30px; font-weight: 700; margin-bottom: 4px; color: ${colors.text}; letter-spacing: 1px">
+                  ${personalInfo.name || '您的姓名'}
+                </h1>
+                <div style="font-size: 18px; color: ${colors.primary}; font-weight: 500">
+                  ${personalInfo.title || '目标职位'}
+                </div>
+              </div>
+              <div style="text-align: right; font-size: 13px; line-height: 1.7; color: ${colors.textSecondary}">
+                ${personalInfo.email ? `<div>📧 ${personalInfo.email}</div>` : ''}
+                ${personalInfo.phone ? `<div>📱 ${personalInfo.phone}</div>` : ''}
+                ${personalInfo.location ? `<div>📍 ${personalInfo.location}</div>` : ''}
+              </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 13px; color: ${colors.primary}">
+              ${personalInfo.website ? `<a href="${personalInfo.website}" style="color: ${colors.primary}; text-decoration: none; white-space: nowrap">🌐 ${personalInfo.website}</a>` : ''}
+              ${personalInfo.github ? `<a href="${personalInfo.github}" style="color: ${colors.primary}; text-decoration: none; white-space: nowrap">💻 GitHub</a>` : ''}
+              ${personalInfo.linkedin ? `<a href="${personalInfo.linkedin}" style="color: ${colors.primary}; text-decoration: none; white-space: nowrap">💼 LinkedIn</a>` : ''}
+            </div>
+          </header>
+
+          ${personalInfo.summary ? `
+            <section style="margin-bottom: 20px">
+              <p style="font-size: 13px; line-height: 1.8; font-style: italic; border-left: 4px solid ${colors.primary}; padding-left: 14px; color: ${colors.text}">
+                "${personalInfo.summary}"
+              </p>
+            </section>
+          ` : ''}
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px">
+            <div>
+              ${experience.length > 0 ? `
+                <section style="margin-bottom: 20px">
+                  <h2 style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                    工作经历
+                  </h2>
+                  <div style="display: flex; flex-direction: column; gap: 16px">
+                    ${experience.map(exp => `
+                      <div class="experience-item">
+                        <h3 style="font-weight: 600; font-size: 13px; color: ${colors.text}">${exp.position}</h3>
+                        <div style="font-size: 12px; font-weight: 500; color: ${colors.primary}; margin-top: 1px">${exp.company}</div>
+                        <div style="font-size: 11px; margin-bottom: 5px; color: ${colors.textSecondary}">
+                          ${exp.startDate} - ${exp.endDate}
+                        </div>
+                        ${exp.description ? `
+                          <ul style="padding-left: 0; list-style: none">
+                            ${formatDescription(exp.description).slice(0, 3).map(line => `
+                              <li style="font-size: 12px; padding-left: 12px; position: relative; color: ${colors.text}; margin-bottom: 4px; line-height: 1.65">
+                                <span style="position: absolute; left: 2px; color: ${colors.primary}">•</span>
+                                ${line}
+                              </li>
+                            `).join('')}
+                          </ul>
+                        ` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
+                </section>
+              ` : ''}
+
+              ${education.length > 0 ? `
+                <section>
+                  <h2 style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                    教育经历
+                  </h2>
+                  <div style="display: flex; flex-direction: column; gap: 12px">
+                    ${education.map(edu => `
+                      <div class="education-item">
+                        <h3 style="font-weight: 600; font-size: 13px; color: ${colors.text}">${edu.school}</h3>
+                        <div style="font-size: 12px; color: ${colors.textSecondary}; margin-top: 1px">
+                          ${edu.degree} · ${edu.major}
+                        </div>
+                        <div style="font-size: 11px; color: ${colors.primary}; margin-top: 2px">
+                          ${edu.startDate} - ${edu.endDate}
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </section>
+              ` : ''}
+            </div>
+
+            <div>
+              ${projects.length > 0 ? `
+                <section style="margin-bottom: 20px">
+                  <h2 style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                    项目经历
+                  </h2>
+                  <div style="display: flex; flex-direction: column; gap: 16px">
+                    ${projects.map(proj => `
+                      <div class="project-item">
+                        <h3 style="font-weight: 600; font-size: 13px; color: ${colors.text}">${proj.name}</h3>
+                        <div style="font-size: 12px; font-weight: 500; color: ${colors.primary}; margin-top: 1px">${proj.role}</div>
+                        <div style="font-size: 11px; margin-bottom: 5px; color: ${colors.textSecondary}">
+                          ${proj.startDate} - ${proj.endDate}
+                        </div>
+                        ${proj.description ? `
+                          <ul style="padding-left: 0; list-style: none">
+                            ${formatDescription(proj.description).slice(0, 3).map(line => `
+                              <li style="font-size: 12px; padding-left: 12px; position: relative; color: ${colors.text}; margin-bottom: 4px; line-height: 1.65">
+                                <span style="position: absolute; left: 2px; color: ${colors.primary}">•</span>
+                                ${line}
+                              </li>
+                            `).join('')}
+                          </ul>
+                        ` : ''}
+                        ${proj.technologies ? `
+                          <div style="margin-top: 6px; font-size: 11px; color: ${colors.textSecondary}; line-height: 1.5">
+                            ${proj.technologies}
+                          </div>
+                        ` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
+                </section>
+              ` : ''}
+
+              ${certifications.length > 0 ? `
+                <section>
+                  <h2 style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                    证书认证
+                  </h2>
+                  <div style="display: flex; flex-direction: column; gap: 10px">
+                    ${certifications.map(cert => `
+                      <div class="certification-item" style="font-size: 12px">
+                        <div style="color: ${colors.text}; font-weight: 500">🏆 ${cert.name}</div>
+                        <div style="font-size: 11px; color: ${colors.textSecondary}; margin-top: 2px">${cert.date}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </section>
+              ` : ''}
+            </div>
+
+            <div>
+              ${skills.length > 0 ? `
+                <section style="margin-bottom: 20px">
+                  <h2 style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                    专业技能
+                  </h2>
+                  <div style="display: flex; flex-direction: column; gap: 10px">
+                    ${skills.map(skill => `
+                      <div class="skill-item">
+                        <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px">
+                          <span style="color: ${colors.text}; font-weight: 500">${skill.name}</span>
+                          <span style="color: ${colors.textSecondary}">${skill.level}%</span>
+                        </div>
+                        <div style="width: 100%; height: 6px; border-radius: 9999px; background: ${colors.primary}20">
+                          <div style="width: ${skill.level}%; height: 100%; border-radius: 9999px; background: ${colors.primary}"></div>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </section>
+              ` : ''}
+
+              ${languages.length > 0 ? `
+                <section style="margin-bottom: 20px">
+                  <h2 style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                    语言能力
+                  </h2>
+                  <div style="display: flex; flex-direction: column; gap: 10px">
+                    ${languages.map(lang => `
+                      <div class="language-item" style="display: flex; justify-content: space-between; align-items: center">
+                        <span style="font-size: 12px; color: ${colors.text}; font-weight: 500">${lang.name}</span>
+                        <span style="font-size: 11px; padding: 2px 8px; border-radius: 9999px; background: ${colors.primary}20; color: ${colors.primary}; white-space: nowrap">
+                          ${lang.level}
+                        </span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </section>
+              ` : ''}
+
+              <section style="margin-bottom: 20px">
+                <h2 style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; padding-bottom: 4px; border-bottom: 2px solid ${colors.primary}; color: ${colors.primary}">
+                  核心优势
+                </h2>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                  ${['团队协作', '问题解决', '快速学习', '沟通表达'].map(tag => `
+                    <span style="font-size: 11px; padding: 4px 8px; border-radius: 4px; background: ${colors.primary}15; color: ${colors.primary}; font-weight: 500">
+                      ${tag}
+                    </span>
+                  `).join('')}
+                </div>
+              </section>
+
+              ${qrCodeDataUrl ? `
+                <section style="text-align: center">
+                  <img src="${qrCodeDataUrl}" style="width: 64px; height: 64px; display: inline-block" />
+                  <p style="font-size: 10px; margin-top: 4px; color: ${colors.textSecondary}">扫码访问</p>
+                </section>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.renderResume = function(data) {
+      const container = document.getElementById('resume-container');
+      let html = '';
+
+      switch (data.layout) {
+        case 'single':
+          html = renderSingleColumn(data);
+          break;
+        case 'two-column':
+          html = renderTwoColumn(data);
+          break;
+        case 'three-column':
+          html = renderThreeColumn(data);
+          break;
+        default:
+          html = renderTwoColumn(data);
+      }
+
+      container.innerHTML = html;
+      window.isResumeReady = true;
+    };
+  </script>
+</body>
+</html>
